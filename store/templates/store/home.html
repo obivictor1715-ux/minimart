@@ -1,0 +1,24 @@
+{% extends 'store/base.html' %}
+
+{% block content %}
+
+<div class="products">
+    {% for product in products %}
+    <div class="card">
+        {% if product.image %}
+            <img src="{{ product.image.url }}">
+        {% endif %}
+
+        <p>{{ product.name }}</p>
+        <p class="price">₦{{ product.price }}</p>
+
+        <a class="order-btn"
+           href="https://wa.me/2349132304614?text=I%20want%20to%20order%20{{ product.name }}%20for%20₦{{ product.price }}">
+           Order
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}
+

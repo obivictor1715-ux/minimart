@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MiniMart</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        /* RESET */
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f6f6f6;
+        }
+
+        /* HEADER */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #ffffff;
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        header h1 {
+            font-size: 18px;
+            margin: 0;
+            color: #0aad5c;
+            flex-shrink: 0;
+        }
+
+        .icons span {
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        /* SEARCH */
+        .search-form {
+            display: flex;
+            gap: 5px;
+            flex: 1;
+        }
+
+        .search-form input {
+            flex: 1;
+            padding: 6px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 13px;
+        }
+
+        .search-form button {
+            background: #0aad5c;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* CATEGORY DRAWER */
+        .category-drawer {
+            display: none;
+            position: fixed;
+            top: 52px;
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border-bottom: 1px solid #ddd;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            z-index: 99;
+        }
+
+        .category-drawer a {
+            display: block;
+            padding: 14px 15px;
+            text-decoration: none;
+            color: #333;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+
+        .category-drawer a.active {
+            background: #0aad5c;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* MAIN CONTAINER */
+        .container {
+            padding: 15px;
+        }
+
+        /* PRODUCT GRID */
+        .products {
+            display: grid !important;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+
+        .card img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 6px;
+            background: #f0f0f0;
+        }
+
+        .card p {
+            margin: 6px 0;
+            font-size: 14px;
+        }
+
+        .price {
+            color: #0aad5c;
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        /* FORCE ORDER BUTTON GREEN */
+        a.order-btn {
+            display: block;
+            margin-top: 8px;
+            padding: 10px;
+            background-color: #25d366 !important;
+            color: #ffffff !important;
+            text-align: center;
+            text-decoration: none !important;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        a.order-btn:hover {
+            background-color: #1ebe5d !important;
+        }
+
+        /* PROMO POPUP */
+        #promo-popup {
+            position: fixed;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0aad5c;
+            color: #fff;
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 14px;
+            max-width: 90%;
+            display: none;
+            z-index: 9999;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+        }
+
+        #promo-popup .close-btn {
+            position: absolute;
+            top: 6px;
+            right: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* MOBILE */
+        @media (max-width: 480px) {
+            .products {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>MiniMart</h1>
+
+    <form method="GET" action="/" class="search-form">
+        <input type="text" name="q" placeholder="Search products..." value="{{ request.GET.q|default:'' }}">
+        <button type="submit">🔍</button>
+    </form>
+
+    <div class="icons">
+        <span onclick="toggleCategories()">☰</span>
+    </div>
+</header>
+
+<!-- CATEGORY MENU -->
+<div id="drawer" class="category-drawer">
+    <a href="/" class="{% if not active_category %}active{% endif %}">All</a>
+    {% for category in categories %}
+        <a href="?category={{ category.slug }}"
+           class="{% if active_category == category.slug %}active{% endif %}">
+            {{ category.name }}
+        </a>
+    {% endfor %}
+</div>
+
+<!-- PROMO POPUP -->
+<div id="promo-popup">
+    <span class="close-btn" onclick="closePromo()">✕</span>
+    🎉 <strong>Welcome to MiniMart.ng!</strong><br>
+    Get <strong>₦2,000 OFF</strong> your first order<br>
+    on purchases of <strong>₦30,000+</strong>
+</div>
+
+<div class="container">
+    {% block content %}{% endblock %}
+</div>
+
+<script>
+function toggleCategories() {
+    const drawer = document.getElementById("drawer");
+    drawer.style.display = drawer.style.display === "block" ? "none" : "block";
+}
+
+/* PROMO LOGIC */
+const promoKey = "minimart_promo_seen";
+
+function showPromo() {
+    if (!localStorage.getItem(promoKey)) {
+        document.getElementById("promo-popup").style.display = "block";
+    }
+}
+
+function closePromo() {
+    document.getElementById("promo-popup").style.display = "none";
+    localStorage.setItem(promoKey, "true");
+}
+
+/* show after 8s, repeat every 40s */
+setTimeout(showPromo, 8000);
+setInterval(showPromo, 40000);
+</script>
+
+</body>
+</html>
